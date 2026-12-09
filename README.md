@@ -12,4 +12,7 @@ Sounds are loaded from internal "sounds/" folder upon startup. See ``help ext`` 
 
 ## Usage:
 1. ``python main.py``
-2. List of commands and categories available by typing ``h[elp]``
+2. List of commands and categories available by typing: ``h[elp]``
+
+- To run a test running loop: ``python opt/repl.py``
+- To run a built-in pipe CLI client: ``python opt/pipe_client.py``
