@@ -1,8 +1,11 @@
+import asyncio
 import logging
+import os
 import random
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import pywintypes
 import sounddevice as sd
 import soundfile as sf
@@ -14,7 +17,9 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s", level=logging.INFO
 )
 
+FLAG_STOP_RECORDING = False
 USUAL_SAMPLERATE = 48000
+
 last_sound = None
 
 
@@ -43,9 +48,11 @@ def listSounds():
 def playSound(argv):
     global last_sound
     _, SOUNDS = _setup()
-    if not SOUNDS: return
+    if not SOUNDS:
+        return
 
     if len(argv) != 2:
+
         return f"Expected 2 arguments, received {len(argv)}"
     try:
         sound_index = int(argv[1])
@@ -123,7 +130,30 @@ def playNextSound():
         last_sound = sound_to_play
 
 
-def startRecording(argv):
+async def recordBuffer(buffer):
+    loop = asyncio.get_event_loop()
+    event = asyncio.Event()
+    idx = 0
+
+    def callback(indata, frame_count, time_info, status):
+        nonlocal idx
+        if status:
+            logger.info(f"Recording status: {status}")
+        remainder = len(buffer) - idx
+        if remainder == 0 or FLAG_STOP_RECORDING:
+            loop.call_soon_threadsafe(event.set)
+            raise sd.CallbackStop
+        indata = indata[:remainder]
+        buffer[idx:idx + len(indata)] = indata
+        idx += len(indata)
+
+    stream = sd.InputStream(callback=callback, dtype=buffer.dtype, channels=buffer.shape[1])
+    with stream:
+        await event.wait()
+
+async def startRecording(argv):
+    global FLAG_STOP_RECORDING
+    FLAG_STOP_RECORDING = False
     # FIX: i can't think of a way to save rec in async run
     # 1. if we wait for required seconds, then it's almost like sync rec
     # 2. if we interrupt, then we can save on interrupt, but need a lot of safety checks
@@ -139,17 +169,30 @@ def startRecording(argv):
         return "Invalid index integer literal"
 
     SOUND_FOLDER, _ = _setup()
-    rec = sd.rec(seconds * USUAL_SAMPLERATE, samplerate=USUAL_SAMPLERATE, channels=2)
-    sd.wait()
+
+#     rec = sd.rec(seconds * USUAL_SAMPLERATE, samplerate=USUAL_SAMPLERATE, channels=2)
+#     sd.wait()
+    rec = np.empty((seconds * USUAL_SAMPLERATE, 2), dtype="float32")
+    logger.info("Began recording buffer...")
+    await recordBuffer(rec)
 
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    sf.write(f"{SOUND_FOLDER}\\{timestamp}.wav", data=rec, samplerate=USUAL_SAMPLERATE)
+    sf.write(f"{SOUND_FOLDER}\\{os.getenv('username')}_{timestamp}.wav", data=rec, samplerate=USUAL_SAMPLERATE)
     logger.info("Saved an audio from recording.")
 
+def stopSound():
+    sd.stop()
 
-def dispatchCommand(command):
+
+def stopRecording():
+    global FLAG_STOP_RECORDING
+    FLAG_STOP_RECORDING = True
+
+
+async def dispatchCommand(command):
     command = command.strip().split()
-    if not command: return
+    if not command:
+        return
 
     if command[0] == "listSounds":
         return listSounds()
@@ -162,9 +205,11 @@ def dispatchCommand(command):
     elif command[0] == "playNextSound":
         playNextSound()
     elif command[0] == "startRecording":
-        return startRecording(command)
-    elif command[0] == "stopSound" or command[0] == "stopRecording":
-        sd.stop()
+        await startRecording(command)
+    elif command[0] == "stopSound":
+        stopSound()
+    elif command[0] == "stopRecording":
+        stopRecording()
 
 
 def pipeServer():

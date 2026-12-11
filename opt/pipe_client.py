@@ -1,11 +1,11 @@
-import time
+import asyncio
 
 import pywintypes
 import win32file
 import win32pipe
 
 
-def pipe_client():
+async def pipe_client():
     print("pipe client")
     quit = False
 
@@ -18,9 +18,11 @@ def pipe_client():
                 None,
                 win32file.OPEN_EXISTING,
                 0,
-                None
+                None,
             )
-            res = win32pipe.SetNamedPipeHandleState(handle, win32pipe.PIPE_READMODE_MESSAGE, None, None)  # pyright: ignore[reportArgumentType]
+            res = win32pipe.SetNamedPipeHandleState(
+                handle, win32pipe.PIPE_READMODE_MESSAGE, None, None
+            )  # pyright: ignore[reportArgumentType]
             if res == 0:
                 print(f"SetNamedPipeHandleState return code: {res}")
 
@@ -28,7 +30,7 @@ def pipe_client():
                 prompt = input("> ")
                 win32file.WriteFile(handle, prompt.encode("utf-8"))  # pyright: ignore[reportArgumentType]
 
-                err, resp_from_server = win32file.ReadFile(handle, 64*1024)  # pyright: ignore[reportArgumentType]
+                err, resp_from_server = win32file.ReadFile(handle, 64 * 1024)  # pyright: ignore[reportArgumentType]
 
                 decoded_resp = resp_from_server.decode("utf-8")  # pyright: ignore[reportAttributeAccessIssue]
                 if decoded_resp:
@@ -37,13 +39,13 @@ def pipe_client():
                         continue
                     print(f"Server response: {decoded_resp}")
 
-
         except pywintypes.error as err:
             if err.args[0] == 2:
                 print("no pipe, try again in a sec")
-                time.sleep(1)
+                await asyncio.sleep(1)
             elif err.args[0] == 109:
                 print("broken pipe, bye bye")
                 quit = True
 
-pipe_client()
+
+asyncio.run(pipe_client())
