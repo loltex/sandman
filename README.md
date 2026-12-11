@@ -3,7 +3,6 @@ Named after "Sandman" ("Soundman") from JJBA SBR. Project intended to replace So
 Sounds are loaded from internal "sounds/" folder upon startup.
 
 # Installation
----
 ## Requirements (so far):
 - PySide6==6.12.1
 - sounddevice==0.5.6
