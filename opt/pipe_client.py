@@ -30,9 +30,13 @@ def pipe_client():
 
                 err, resp_from_server = win32file.ReadFile(handle, 64*1024)  # pyright: ignore[reportArgumentType]
 
-                # Only case to print is when we request list of sounds.
-                if prompt == "listSounds":
-                    print(eval(resp_from_server.decode("utf-8")))  # pyright: ignore[reportAttributeAccessIssue]
+                decoded_resp = resp_from_server.decode("utf-8")  # pyright: ignore[reportAttributeAccessIssue]
+                if decoded_resp:
+                    if prompt == "listSounds":
+                        print(eval(decoded_resp))
+                        continue
+                    print(f"Server response: {decoded_resp}")
+
 
         except pywintypes.error as err:
             if err.args[0] == 2:

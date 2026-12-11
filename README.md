@@ -1,7 +1,6 @@
-# Sandman - prototype copy of Soundpad
----
+# Sandman - prototype copy of Soundpad's remote control interface
 Named after "Sandman" ("Soundman") from JJBA SBR. Project intended to replace Soundpad's broken remote control interface.
-Sounds are loaded from internal "sounds/" folder upon startup. See ``help ext`` for supported extensions.
+Sounds are loaded from internal "sounds/" folder upon startup.
 
 # Installation
 ---
@@ -12,7 +11,6 @@ Sounds are loaded from internal "sounds/" folder upon startup. See ``help ext`` 
 
 ## Usage:
 1. ``python main.py``
-2. List of commands and categories available by typing: ``h[elp]``
 
 - To run a test running loop: ``python opt/repl.py``
 - To run a built-in pipe CLI client: ``python opt/pipe_client.py``
