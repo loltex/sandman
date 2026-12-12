@@ -1,5 +1,5 @@
-# Sandman - prototype copy of Soundpad's remote control interface
-Named after "Sandman" ("Soundman") from JJBA SBR. Project intended to replace Soundpad's broken remote control interface.
+# Sandman - prototype copy of Soundpad's remote control
+Named after "Sandman" ("Soundman") from JJBA SBR. Project intended to replace Soundpad's broken remote control (uncallable functions).
 Sounds are loaded from internal "sounds/" folder upon startup.
 
 # Installation
