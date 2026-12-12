@@ -4,8 +4,8 @@ import pywintypes
 import win32file
 import win32pipe
 
-from play_handlers import *
-from rec_handlers import *
+from src.play_handlers import *
+from src.rec_handlers import *
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(

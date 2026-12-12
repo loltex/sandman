@@ -5,7 +5,7 @@ from datetime import datetime
 import sounddevice as sd
 import soundfile as sf
 
-from play_handlers import SOUNDS_FOLDER
+from src.play_handlers import SOUNDS_FOLDER
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(

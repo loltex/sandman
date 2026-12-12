@@ -54,10 +54,10 @@ def play_sound(argv):
     if not SOUNDS:
         return
 
-    if len(argv) != 2:
-        return f"Expected 2 arguments, received {len(argv)}"
+    if len(argv) != 1:
+        return f"Expected 1 argument, received {len(argv)}"
     try:
-        sound_index = int(argv[1])
+        sound_index = int(argv[0])
         if not (0 <= sound_index < len(SOUNDS)):
             raise IndexError
     except ValueError:
