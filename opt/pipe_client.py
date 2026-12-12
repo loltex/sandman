@@ -1,17 +1,17 @@
-import time
+import asyncio
 
 import pywintypes
 import win32file
 import win32pipe
 
 
-def pipe_client():
+async def pipe_client():
     print("pipe client")
     quit = False
 
     while not quit:
         try:
-            handle = win32file.CreateFile(
+            handle = await asyncio.to_thread(win32file.CreateFile,
                 r"\\.\pipe\Sandman",
                 win32file.GENERIC_READ | win32file.FILE_GENERIC_WRITE,
                 0,
@@ -20,15 +20,20 @@ def pipe_client():
                 0,
                 None
             )
-            res = win32pipe.SetNamedPipeHandleState(handle, win32pipe.PIPE_READMODE_MESSAGE, None, None)  # pyright: ignore[reportArgumentType]
+            res = await asyncio.to_thread(
+                win32pipe.SetNamedPipeHandleState,
+                handle,  # pyright: ignore[reportArgumentType]
+                win32pipe.PIPE_READMODE_MESSAGE,
+                None,
+                None)
             if res == 0:
                 print(f"SetNamedPipeHandleState return code: {res}")
 
             while True:
-                prompt = input("> ")
-                win32file.WriteFile(handle, prompt.encode("utf-8"))  # pyright: ignore[reportArgumentType]
+                prompt = await asyncio.to_thread(input, "> ")
+                await asyncio.to_thread(win32file.WriteFile, handle, prompt.encode("utf-8"))  # pyright: ignore[reportArgumentType]
 
-                err, resp_from_server = win32file.ReadFile(handle, 64*1024)  # pyright: ignore[reportArgumentType]
+                err, resp_from_server = await asyncio.to_thread(win32file.ReadFile,handle, 64*1024)  # pyright: ignore[reportArgumentType]
 
                 decoded_resp = resp_from_server.decode("utf-8")  # pyright: ignore[reportAttributeAccessIssue]
                 if decoded_resp:
@@ -41,9 +46,9 @@ def pipe_client():
         except pywintypes.error as err:
             if err.args[0] == 2:
                 print("no pipe, try again in a sec")
-                time.sleep(1)
+                await asyncio.sleep(1)
             elif err.args[0] == 109:
                 print("broken pipe, bye bye")
                 quit = True
 
-pipe_client()
+asyncio.run(pipe_client())
