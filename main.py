@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 
-import handlers
+from src.pipe_handlers import pipe_server
 
 
 def main():
-    handlers.pipeServer()
+    pipe_server()
+
 
 if __name__ == "__main__":
     main()
