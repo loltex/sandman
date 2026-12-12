@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 
+import asyncio
+
 import handlers
 
 
 def main():
-    handlers.pipeServer()
+    asyncio.run(handlers.pipeServer())
 
 if __name__ == "__main__":
     main()

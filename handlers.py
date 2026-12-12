@@ -211,9 +211,8 @@ async def dispatchCommand(command):
     elif command[0] == "stopRecording":
         stopRecording()
 
-
-def pipeServer():
-    pipe = win32pipe.CreateNamedPipe(
+def _create_pipe():
+    return win32pipe.CreateNamedPipe(
         r"\\.\pipe\Sandman",  # pipeName
         win32pipe.PIPE_ACCESS_DUPLEX,  # openMode
         win32pipe.PIPE_TYPE_MESSAGE
@@ -225,24 +224,38 @@ def pipeServer():
         0,  # nDefaultTimeOut
         None,  # sa (security attributes)  # pyright: ignore[reportArgumentType]
     )
-    logger.info('Pipe server "Sandman" started.')
-    try:
-        logger.info("Pipe server waiting for client...")
 
+def _connect_pipe(pipe):
+    try:
+        win32pipe.ConnectNamedPipe(pipe, None)
+    except pywintypes.error as err:
+        if err.winerror != 535: # ERROR_PIPE_CONNECTED
+            raise
+
+async def _pipe_call(function, *args):
+    return await asyncio.to_thread(function, *args)
+
+
+async def pipeServer():
+    pipe = await _pipe_call(_create_pipe)
+    logger.info('Pipe server "Sandman" started.')
+
+    try:
         while True:
-            win32pipe.ConnectNamedPipe(pipe, None)
+            logger.info("Pipe server waiting for client...")
+            await _pipe_call(_connect_pipe)
             logger.info("Pipe server client connected.")
 
             try:
                 while True:
-                    _, data = win32file.ReadFile(pipe, 64 * 1024)
-                    command = data.decode("utf-8")  # pyright: ignore[reportAttributeAccessIssue]
+                    _, data = await _pipe_call(win32file.ReadFile, pipe, 64 * 1024)
+                    command = data.decode("utf-8").strip()  # pyright: ignore[reportAttributeAccessIssue]
 
-                    resp_to_client = dispatchCommand(command)
+                    resp_to_client = await dispatchCommand(command)
                     if resp_to_client:
-                        win32file.WriteFile(pipe, resp_to_client.encode("utf-8"))
+                        await _pipe_call(win32file.WriteFile, pipe, resp_to_client.encode("utf-8"))
                     else:
-                        win32file.WriteFile(pipe, b"")
+                        await _pipe_call(win32file.WriteFile, pipe, b"")
 
             except pywintypes.error as err:
                 if err.args[0] == 109:  # ERROR_BROKEN_PIPE: client disconnected
