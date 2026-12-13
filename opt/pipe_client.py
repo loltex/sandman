@@ -1,54 +1,66 @@
-import asyncio
+import ast
+import time
 
 import pywintypes
 import win32file
 import win32pipe
 
 
-async def pipe_client():
+def pipe_client():
     print("pipe client")
-    quit = False
 
-    while not quit:
+    while True:
+        handle = None
+
         try:
-            handle = await asyncio.to_thread(win32file.CreateFile,
+            handle = win32file.CreateFile(
                 r"\\.\pipe\Sandman",
                 win32file.GENERIC_READ | win32file.FILE_GENERIC_WRITE,
                 0,
                 None,
                 win32file.OPEN_EXISTING,
                 0,
-                None
+                None,
             )
-            res = await asyncio.to_thread(
-                win32pipe.SetNamedPipeHandleState,
-                handle,  # pyright: ignore[reportArgumentType]
+
+            result = win32pipe.SetNamedPipeHandleState(
+                handle,
                 win32pipe.PIPE_READMODE_MESSAGE,
                 None,
-                None)
-            if res == 0:
-                print(f"SetNamedPipeHandleState return code: {res}")
+                None,
+            )
+            if result == 0:
+                print(f"SetNamedPipeHandleState return code: {result}")
 
             while True:
-                prompt = await asyncio.to_thread(input, "> ")
-                await asyncio.to_thread(win32file.WriteFile, handle, prompt.encode("utf-8"))  # pyright: ignore[reportArgumentType]
+                prompt = input("> ")
+                win32file.WriteFile(handle, prompt.encode("utf-8"))
 
-                err, resp_from_server = await asyncio.to_thread(win32file.ReadFile,handle, 64*1024)  # pyright: ignore[reportArgumentType]
+                _, response = win32file.ReadFile(handle, 64 * 1024)
+                decoded_response = response.decode("utf-8")
 
-                decoded_resp = resp_from_server.decode("utf-8")  # pyright: ignore[reportAttributeAccessIssue]
-                if decoded_resp:
+                if decoded_response:
                     if prompt == "listSounds":
-                        print(eval(decoded_resp))
-                        continue
-                    print(f"Server response: {decoded_resp}")
-
+                        # Parses data literals without executing arbitrary Python code.
+                        print(ast.literal_eval(decoded_response))
+                    else:
+                        print(f"Server response: {decoded_response}")
 
         except pywintypes.error as err:
-            if err.args[0] == 2:
-                print("no pipe, try again in a sec")
-                await asyncio.sleep(1)
-            elif err.args[0] == 109:
-                print("broken pipe, bye bye")
-                quit = True
+            error_code = err.args[0]
 
-asyncio.run(pipe_client())
+            if error_code == 2:
+                print("no pipe, try again in a sec")
+                time.sleep(1)
+            elif error_code == 109:
+                print("broken pipe, bye bye")
+                return
+            else:
+                raise
+        finally:
+            if handle is not None:
+                win32file.CloseHandle(handle)
+
+
+if __name__ == "__main__":
+    pipe_client()
