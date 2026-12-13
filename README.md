@@ -10,13 +10,11 @@ Sounds are loaded from internal "sounds/" folder upon startup.
 ... and their dependencies.
 
 ## Bootstrap
-``python -m venv .venv``
-``pip install -r requirements.txt``
+- ``python -m venv .venv``
+- ``pip install -r requirements.txt``
 
 ## Usage:
-1. ``python main.py``
-
-- To run a test running loop: ``python opt/repl.py``
+- To run a server: ``python main.py``
 - To run a built-in pipe CLI client: ``python opt/pipe_client.py``
 
 # Skills acquired
